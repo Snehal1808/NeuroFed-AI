@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.streamlit/
+data/
+artifacts/*.pth
+artifacts/*.pt
+artifacts/*.png
+artifacts/*.json
+artifacts/*.txt
+!artifacts/.gitkeep
+.ipynb_checkpoints/
