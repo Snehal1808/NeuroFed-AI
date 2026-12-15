@@ -22,6 +22,10 @@ streamlit run clinical_dashboard.py --server.port 8502
 ```
 Provides a dark research dashboard with runtime/model metadata, prediction metrics, class-score chart/table, Grad-CAM overlay and downloadable PDF research report. This is not a clinical decision-support system.
 
+## Interactive 3D brain view
+
+Both interfaces include an interactive Three.js brain illustration. Drag to rotate, scroll to zoom, and right-drag to pan. The model is an anatomical-style educational illustration generated in the browser; it is **not** a reconstruction of the uploaded MRI, a patient-specific segmentation, or a diagnostic visualization. Three.js and OrbitControls are loaded from jsDelivr, so the visualization requires an internet connection in the browser.
+
 ## PDF reports
 Both interfaces generate a PDF per inference. The report includes the source filename, interface, timestamp, predicted dataset category, all four softmax scores and limitations. It does not embed the MRI image or Grad-CAM map.
 
