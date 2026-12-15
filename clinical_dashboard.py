@@ -10,12 +10,16 @@ from torchvision import transforms
 import matplotlib
 from src.cbam_inference import CLASS_NAMES, load_model
 from src.report import build_pdf_report
+from src.brain_view import render_interactive_brain
 
 st.set_page_config(page_title="NeuroFed-XAI | Clinical Research", page_icon="🧠", layout="wide")
 st.markdown("""<style>.stApp{background:#0b1220;color:#e5edf7}[data-testid="stSidebar"]{background:#111c2e}[data-testid="stMetric"]{background:#16243a;padding:16px;border:1px solid #263b59;border-radius:12px}h1,h2,h3,p,label{color:#e5edf7}</style>""", unsafe_allow_html=True)
 st.title("NEUROFED-XAI")
 st.caption("CLINICAL RESEARCH DASHBOARD · EfficientNet-B0 + CBAM · Grad-CAM")
 st.warning("Research prototype only — not a medical device. Never use for diagnosis, screening, triage, or treatment.")
+st.subheader("Interactive 3D brain view")
+st.caption("Illustrative anatomical-style model only; not a patient-specific reconstruction or diagnostic visualization.")
+render_interactive_brain(height=540)
 CHECKPOINT=Path("artifacts/best_model.pth"); SIZE=224
 PREPROCESS=transforms.Compose([transforms.Resize((SIZE,SIZE)),transforms.ToTensor(),transforms.Normalize([.485,.456,.406],[.229,.224,.225])])
 @st.cache_resource
