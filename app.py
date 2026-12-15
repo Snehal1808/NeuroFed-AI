@@ -143,7 +143,8 @@ if uploaded:
     writer.writerow(["Class", "Softmax score"])
     for name, score in zip(CLASS_NAMES, scores):
         writer.writerow([name, f"{score:.8f}"])
-    st.download_button("Download prediction CSV", report.getvalue(), "neurofed_prediction.csv", "text/csv")\n    st.download_button("Download PDF summary", build_pdf_report(uploaded.name, CLASS_NAMES[predicted_index], scores, "Patient-friendly interface", datetime.now()), "neurofed_patient_summary.pdf", "application/pdf")
+    st.download_button("Download prediction CSV", report.getvalue(), "neurofed_prediction.csv", "text/csv")
+    st.download_button("Download PDF summary", build_pdf_report(uploaded.name, CLASS_NAMES[predicted_index], scores, "Patient-friendly interface", datetime.now()), "neurofed_patient_summary.pdf", "application/pdf")
 
 if st.session_state.get("history"):
     st.divider()
