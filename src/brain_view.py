@@ -21,8 +21,15 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1220;fon
 </head>
 <body>
 <div id="stage"><div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan</div></div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from 'three';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 
 const root=document.getElementById('stage');
@@ -30,7 +37,13 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x0b1220);
 const camera=new THREE.PerspectiveCamera(38,root.clientWidth/root.clientHeight,0.1,100);
 camera.position.set(0,1.2,7.5);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+let renderer;
+try {
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+} catch (error) {
+ root.innerHTML='<div id="error">The 3D view could not start because WebGL is unavailable or blocked in this browser. Try enabling hardware acceleration or using a recent version of Chrome or Edge.</div>';
+ throw error;
+}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
 renderer.setSize(root.clientWidth,root.clientHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
