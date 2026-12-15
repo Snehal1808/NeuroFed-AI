@@ -155,3 +155,11 @@ if st.session_state.get("history"):
     st.download_button("Download session history", history.to_csv(index=False), "neurofed_history.csv", "text/csv")
 else:
     st.info("Upload an image to generate a prediction and explanation.")
+
+st.divider()
+st.subheader("Interactive 3D brain view")
+st.caption(
+    "Illustrative anatomical-style model for exploration only. "
+    "It is not reconstructed from the uploaded MRI and has no diagnostic meaning."
+)
+render_interactive_brain(height=560)
