@@ -11,12 +11,13 @@ import torch.nn.functional as F
 from PIL import Image
 from torchvision import transforms
 import matplotlib
+from src.report import build_pdf_report
 
 from src.cbam_inference import CLASS_NAMES, load_model
 
-st.set_page_config(page_title="NeuroFed-XAI", page_icon="🧠", layout="wide")
-st.title("🧠 NeuroFed-XAI")
-st.caption("Explainable Alzheimer MRI image-classification research prototype.")
+st.set_page_config(page_title="NeuroFed-XAI | Patient", page_icon="🧠", layout="wide")
+st.title("🧠 Brain MRI – AI Research Summary")
+st.caption("Patient-friendly view of an experimental image-classification model. This is not a diagnosis.")
 
 CHECKPOINT = Path("artifacts/best_model.pth")
 IMG_SIZE = 224
@@ -69,7 +70,7 @@ with st.sidebar:
     st.write("**Classes:** 4")
     st.write("**Checkpoint:** artifacts/best_model.pth")
     st.divider()
-    st.warning("Research prototype only. Not a diagnostic tool. Do not use its output for clinical decisions.")
+    st.warning("Research and education only. This tool cannot diagnose Alzheimer’s disease or replace a radiologist or clinician. Please discuss MRI findings with a qualified healthcare professional.")
 
 if not CHECKPOINT.is_file():
     st.error("Checkpoint missing. Copy your trained best_model.pth to artifacts/best_model.pth. The model weights are excluded from Git.")
@@ -142,7 +143,7 @@ if uploaded:
     writer.writerow(["Class", "Softmax score"])
     for name, score in zip(CLASS_NAMES, scores):
         writer.writerow([name, f"{score:.8f}"])
-    st.download_button("Download prediction CSV", report.getvalue(), "neurofed_prediction.csv", "text/csv")
+    st.download_button("Download prediction CSV", report.getvalue(), "neurofed_prediction.csv", "text/csv")\n    st.download_button("Download PDF summary", build_pdf_report(uploaded.name, CLASS_NAMES[predicted_index], scores, "Patient-friendly interface", datetime.now()), "neurofed_patient_summary.pdf", "application/pdf")
 
 if st.session_state.get("history"):
     st.divider()
