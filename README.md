@@ -2,19 +2,31 @@
 
 **Privacy-Preserving Explainable Alzheimer's MRI Classification — research prototype**
 
-This repository includes an experimental four-class Alzheimer MRI classifier using EfficientNet-B0 + CBAM, Grad-CAM visualization, a Streamlit inference dashboard, training/evaluation utilities and an optional Flower federated-learning scaffold.
+This repository includes an experimental four-class Alzheimer MRI classifier using EfficientNet-B0 + CBAM, Grad-CAM visualization, two Streamlit presentation modes, downloadable PDF reports, training/evaluation utilities and an optional Flower federated-learning scaffold.
 
 > **Research/education use only.** This is not a medical device. Model outputs and Grad-CAM maps must not be used for diagnosis, screening, or treatment decisions.
 
-## Inference dashboard
+## Two inference interfaces
 
-The Streamlit application uses the trained **EfficientNet-B0 + CBAM** checkpoint and provides:
-- MRI image upload and four-class prediction
-- Softmax score display for all four dataset classes
-- Grad-CAM overlay
-- Session prediction history and CSV export
+Run the app with `streamlit run app.py` and choose a workspace in the sidebar:
 
-### Checkpoint setup
+- **Patient-friendly:** plain-language explanation of the model's dataset label, a simple result summary, Grad-CAM visualization and expandable class scores.
+- **Clinical dashboard:** dark technical workspace with the uploaded image, Grad-CAM overlay, all four class scores, a score chart and session history.
+
+Both interfaces use the same underlying model and inference pipeline. They differ in presentation, not model accuracy or clinical validity.
+
+## Downloadable reports
+
+After an image is analyzed, select **Download PDF report**. The report contains:
+- Uploaded image filename and report-generation timestamp
+- Predicted dataset class
+- Softmax scores for all four classes
+- Uploaded MRI image and Grad-CAM overlay
+- Research-use and clinical-safety limitations
+
+CSV downloads are also available for class scores and session history. Softmax values are model scores, not calibrated disease probabilities.
+
+## Checkpoint setup
 
 The app expects the plain PyTorch state dictionary at:
 
@@ -32,7 +44,7 @@ git push
 
 Or use GitHub's **Add file → Upload files** and upload `best_model.pth` into the `artifacts/` folder.
 
-### Run locally
+## Run locally
 
 Python 3.10 or 3.11 is recommended.
 
@@ -41,7 +53,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-The app runs on CPU and automatically uses CUDA when available.
+The app runs on CPU and automatically uses CUDA when available. ReportLab is included in `requirements.txt` to generate PDF reports.
 
 ## Model details
 
@@ -65,33 +77,6 @@ Review data-splitting assumptions before reporting results. Patient-level indepe
 
 The `federated/` directory contains an educational Flower simulation scaffold. A local simulation does not establish real multi-hospital collaboration, secure aggregation, differential privacy, or regulatory compliance.
 
-## Repository structure
-
-```text
-NeuroFed-AI/
-├── app.py
-├── requirements.txt
-├── requirements-federated.txt
-├── config.yaml
-├── README.md
-├── artifacts/
-│   └── .gitkeep
-├── src/
-│   ├── __init__.py
-│   ├── models.py
-│   ├── cbam_inference.py
-│   ├── explain.py
-│   ├── data.py
-│   ├── train.py
-│   └── evaluate.py
-├── notebooks/
-│   └── 00_quickstart.md
-└── federated/
-    ├── README.md
-    ├── model.py
-    └── run_federated.py
-```
-
 ## Limitations
 
 - Dataset folder labels are reproduced as supplied and are not validated clinical ground truth.
@@ -99,3 +84,4 @@ NeuroFed-AI/
 - Grad-CAM illustrates model sensitivity; it does not prove clinically meaningful reasoning.
 - Softmax scores are not calibrated clinical confidence.
 - External and patient-level validation is needed before making generalization claims.
+- The PDF is an informational model-output report, not a clinical report or diagnosis.
