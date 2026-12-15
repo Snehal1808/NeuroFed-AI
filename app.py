@@ -12,6 +12,7 @@ from PIL import Image
 from torchvision import transforms
 import matplotlib
 from src.report import build_pdf_report
+from src.brain_view import render_interactive_brain
 
 from src.cbam_inference import CLASS_NAMES, load_model
 
