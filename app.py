@@ -186,6 +186,16 @@ with right:
 if analyze:
     st.session_state["patient_results"] = analyze_files(model, device, uploads)
     st.session_state["patient_session_label"] = display_name.strip() or "Unlabelled session"
+    history = st.session_state.setdefault("patient_history", [])
+    for item in st.session_state["patient_results"]:
+        history.append({
+            "timestamp": item["timestamp"],
+            "filename": item["filename"],
+            "predicted_class": CLASS_NAMES[item["class_index"]],
+            "top_score": float(item["scores"][item["class_index"]]),
+            "inference_ms": float(item["inference_ms"]),
+        })
+    st.session_state["patient_history"] = history[-100:]
 
 results = st.session_state.get("patient_results", [])
 if results:
@@ -207,6 +217,29 @@ if results:
         summary.style.format({"Top softmax score": "{:.2%}", "Inference time (ms)": "{:.1f}"}),
         hide_index=True, use_container_width=True
     )
+    history = st.session_state.get("patient_history", [])
+    with st.expander("View current-session prediction history"):
+        if history:
+            history_frame = pd.DataFrame(history).sort_values("timestamp", ascending=False)
+            st.dataframe(history_frame, hide_index=True, use_container_width=True)
+            st.download_button("Export session history (CSV)", history_frame.to_csv(index=False), "neurofed_patient_history.csv", "text/csv")
+        else:
+            st.caption("History appears here after analyses and is cleared when the browser session ends.")
+
+    compare_names = st.multiselect(
+        "Compare images from this batch (up to 4)",
+        [item["filename"] for item in results],
+        default=[item["filename"] for item in results[:min(2, len(results))]],
+        max_selections=4,
+    )
+    if compare_names:
+        compare_cols = st.columns(len(compare_names))
+        for col, name in zip(compare_cols, compare_names):
+            item = next(x for x in results if x["filename"] == name)
+            with col:
+                st.image(item["image"], caption=name, use_container_width=True)
+                st.write(f"**{CLASS_NAMES[item['class_index']].replace('_', ' ')}**")
+                st.metric("Top softmax score", f"{item['scores'][item['class_index']]:.1%}")
 
     csv_buffer = io.StringIO()
     writer = csv.writer(csv_buffer)
@@ -228,6 +261,14 @@ if results:
     selected_name = st.selectbox("Choose an uploaded image", [item["filename"] for item in results])
     selected = next(item for item in results if item["filename"] == selected_name)
     predicted = CLASS_NAMES[selected["class_index"]]
+    explain_class = st.selectbox(
+        "Grad-CAM target class",
+        options=list(range(len(CLASS_NAMES))),
+        format_func=lambda idx: CLASS_NAMES[idx].replace("_", " "),
+        index=selected["class_index"],
+        help="Select the class score to explain. This does not change the model prediction."
+    )
+    overlay_alpha = st.slider("Grad-CAM overlay strength", 0.10, 0.80, 0.40, 0.02)
     st.markdown(f"#### Model output: {predicted.replace('_', ' ')}")
     st.caption("This is a dataset label selected by the model, not a medical diagnosis.")
     score_frame = pd.DataFrame({
@@ -241,8 +282,10 @@ if results:
         st.bar_chart(score_frame.set_index("Dataset class"))
 
     with st.spinner("Generating Grad-CAM visualization..."):
-        cam = make_gradcam(model, selected["tensor"], selected["class_index"])
-        overlay = make_overlay(selected["image"], cam)
+        cam = make_gradcam(model, selected["tensor"], explain_class)
+        heat = (matplotlib.colormaps["jet"](cam)[..., :3] * 255).astype(np.uint8)
+        base = np.asarray(selected["image"].resize((IMAGE_SIZE, IMAGE_SIZE))).astype(np.float32)
+        overlay = Image.fromarray(np.clip((1 - overlay_alpha) * base + overlay_alpha * heat, 0, 255).astype(np.uint8))
     image_col, heat_col = st.columns(2)
     image_col.image(selected["image"], caption="Uploaded MRI image", use_container_width=True)
     heat_col.image(overlay, caption="Grad-CAM overlay", use_container_width=True)
