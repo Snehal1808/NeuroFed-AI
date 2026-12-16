@@ -287,7 +287,10 @@ def render_dashboard():
             st.info("Analyze at least two images in the inference workspace to compare their outputs.")
         else:
             names = [item["filename"] for item in comparison_results]
-            chosen = st.multiselect("Choose images to compare (up to 4)", names, default=names[:min(2, len(names))], max_selections=4)
+            chosen = st.multiselect("Choose images to compare (up to 4)", names, default=names[:min(2, len(names))])
+            if len(chosen) > 4:
+                st.warning("Select no more than four images; showing the first four selected.")
+                chosen = chosen[:4]
             if chosen:
                 compare_rows = []
                 cols = st.columns(len(chosen))
