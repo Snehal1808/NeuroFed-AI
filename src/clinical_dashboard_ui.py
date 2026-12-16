@@ -141,8 +141,9 @@ def render_dashboard():
     st.sidebar.write(f"**Checkpoint size:** {CHECKPOINT.stat().st_size / (1024 * 1024):.1f} MB")
     st.sidebar.write(f"**Last modified:** {datetime.fromtimestamp(CHECKPOINT.stat().st_mtime).strftime('%Y-%m-%d %H:%M')}")
 
-    prediction_tab, evaluation_tab, about_tab = st.tabs([
-        "Inference workspace", "Model evaluation", "Model information"
+    prediction_tab, comparison_tab, history_tab, evaluation_tab, federated_tab, about_tab = st.tabs([
+        "Inference workspace", "Image comparison", "Session history",
+        "Model evaluation", "Federated learning", "Model information"
     ])
 
     with prediction_tab:
@@ -187,6 +188,16 @@ def render_dashboard():
                     st.error(f"{uploaded.name}: {exc}")
                 progress.progress((index + 1) / len(uploads), text=f"Processed {index + 1}/{len(uploads)}")
             st.session_state["neurofed_batch_results"] = results
+            history = st.session_state.setdefault("neurofed_history", [])
+            for item in results:
+                history.append({
+                    "timestamp": item["timestamp"],
+                    "filename": item["filename"],
+                    "predicted_class": CLASS_NAMES[item["class_index"]],
+                    "top_score": float(item["scores"][item["class_index"]]),
+                    "inference_ms": float(item["inference_ms"]),
+                })
+            st.session_state["neurofed_history"] = history[-100:]
             progress.empty()
 
         results = st.session_state.get("neurofed_batch_results", [])
@@ -229,14 +240,24 @@ def render_dashboard():
                 options=[item["filename"] for item in results],
             )
             selected = next(item for item in results if item["filename"] == selected_name)
+            explain_class = st.selectbox(
+                "Grad-CAM target class",
+                options=list(range(len(CLASS_NAMES))),
+                format_func=lambda idx: CLASS_NAMES[idx].replace("_", " "),
+                index=selected["class_index"],
+                help="Choose which class score Grad-CAM should explain. This changes the explanation target, not the prediction."
+            )
+            overlay_alpha = st.slider("Grad-CAM overlay strength", 0.10, 0.80, 0.42, 0.02)
             score_cols = st.columns(len(CLASS_NAMES))
             for col, name, score in zip(score_cols, CLASS_NAMES, selected["scores"]):
                 col.metric(name.replace("_", " "), f"{score:.1%}")
             left, right = st.columns(2)
             left.image(selected["image"], caption="Uploaded MRI", use_container_width=True)
             with st.spinner("Generating Grad-CAM explanation..."):
-                cam = make_gradcam(model, selected["tensor"], selected["class_index"])
-                overlay = make_overlay(selected["image"], cam)
+                cam = make_gradcam(model, selected["tensor"], explain_class)
+                heat = (matplotlib.colormaps["jet"](cam)[..., :3] * 255).astype(np.uint8)
+                base = np.asarray(selected["image"].resize((IMAGE_SIZE, IMAGE_SIZE))).astype(np.float32)
+                overlay = Image.fromarray(np.clip((1 - overlay_alpha) * base + overlay_alpha * heat, 0, 255).astype(np.uint8))
             right.image(overlay, caption="Grad-CAM overlay", use_container_width=True)
             st.caption(
                 "Grad-CAM highlights image regions influencing this model output. "
@@ -259,8 +280,72 @@ def render_dashboard():
         else:
             st.info("Upload MRI images and select **Analyze uploaded images** to populate the research workspace.")
 
+    with comparison_tab:
+        st.subheader("Compare multiple uploaded images")
+        comparison_results = st.session_state.get("neurofed_batch_results", [])
+        if len(comparison_results) < 2:
+            st.info("Analyze at least two images in the inference workspace to compare their outputs.")
+        else:
+            names = [item["filename"] for item in comparison_results]
+            chosen = st.multiselect("Choose images to compare (up to 4)", names, default=names[:min(2, len(names))], max_selections=4)
+            if chosen:
+                compare_rows = []
+                cols = st.columns(len(chosen))
+                for col, name in zip(cols, chosen):
+                    item = next(x for x in comparison_results if x["filename"] == name)
+                    with col:
+                        st.image(item["image"], caption=name, use_container_width=True)
+                        st.markdown(f"**{CLASS_NAMES[item['class_index']].replace('_', ' ')}**")
+                        st.metric("Top softmax score", f"{item['scores'][item['class_index']]:.1%}")
+                    compare_rows.append({"Image": name, **{label.replace("_", " "): float(score) for label, score in zip(CLASS_NAMES, item["scores"])}})
+                st.dataframe(pd.DataFrame(compare_rows), hide_index=True, use_container_width=True)
+                st.caption("Scores are model outputs for separate images; they are not patient-level or clinical comparisons.")
+
+    with history_tab:
+        st.subheader("Current-session prediction history")
+        history = st.session_state.get("neurofed_history", [])
+        if history:
+            history_frame = pd.DataFrame(history).sort_values("timestamp", ascending=False)
+            query = st.text_input("Filter history by filename or class", key="history_filter")
+            if query:
+                mask = history_frame.astype(str).apply(lambda column: column.str.contains(query, case=False, na=False)).any(axis=1)
+                history_frame = history_frame[mask]
+            st.dataframe(history_frame, hide_index=True, use_container_width=True)
+            st.download_button("Export session history (CSV)", history_frame.to_csv(index=False).encode("utf-8"), file_name="neurofed_session_history.csv", mime="text/csv")
+            if st.button("Clear session history"):
+                st.session_state.pop("neurofed_history", None)
+                st.rerun()
+        else:
+            st.info("Prediction history will appear here after you analyze images. History is kept only for this active browser session.")
+
     with evaluation_tab:
         show_evaluation_artifacts()
+
+    with federated_tab:
+        st.subheader("Federated-learning experiment monitor")
+        st.caption("This panel reads experiment artifacts; it does not simulate or invent client results.")
+        candidates = [Path("artifacts/federated_history.csv"), Path("federated/results/federated_history.csv"), Path("artifacts/federated_metrics.json"), Path("federated/results/metrics.json")]
+        available = next((path for path in candidates if path.exists()), None)
+        if available is None:
+            st.info("No federated experiment history is bundled with this deployment. Add artifacts/federated_history.csv with columns such as round, client_id, train_loss, validation_accuracy, and sample_count, or provide artifacts/federated_metrics.json.")
+        elif available.suffix.lower() == ".csv":
+            try:
+                fed = pd.read_csv(available)
+                st.caption(f"Loaded: {available.as_posix()}")
+                st.dataframe(fed, hide_index=True, use_container_width=True)
+                numeric_cols = fed.select_dtypes(include="number").columns.tolist()
+                candidates = [name for name in ("validation_accuracy", "train_loss", "macro_f1") if name in numeric_cols]
+                if "round" in fed.columns and candidates:
+                    metric = st.selectbox("Federated metric", candidates)
+                    st.line_chart(fed.groupby("round")[metric].mean().to_frame())
+                st.download_button("Download federated artifact", fed.to_csv(index=False), "federated_history.csv", "text/csv")
+            except Exception as exc:
+                st.error(f"Could not read federated history: {exc}")
+        else:
+            try:
+                st.json(json.loads(available.read_text(encoding="utf-8")))
+            except Exception as exc:
+                st.error(f"Could not read federated metrics: {exc}")
 
     with about_tab:
         st.subheader("Model card summary")
