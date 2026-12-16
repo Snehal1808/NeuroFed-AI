@@ -230,8 +230,10 @@ if results:
         "Compare images from this batch (up to 4)",
         [item["filename"] for item in results],
         default=[item["filename"] for item in results[:min(2, len(results))]],
-        max_selections=4,
     )
+    if len(compare_names) > 4:
+        st.warning("Select no more than four images; showing the first four selected.")
+        compare_names = compare_names[:4]
     if compare_names:
         compare_cols = st.columns(len(compare_names))
         for col, name in zip(compare_cols, compare_names):
