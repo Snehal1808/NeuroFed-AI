@@ -14,13 +14,26 @@ import matplotlib
 from src.report import build_pdf_report
 
 from src.cbam_inference import CLASS_NAMES, load_model
+from src.clinical_dashboard_ui import render_dashboard
 
 st.set_page_config(page_title="NeuroFed-XAI | Patient", page_icon="🧠", layout="wide")
 st.title("🧠 Brain MRI – AI Research Summary")
 st.caption("Patient-friendly view of an experimental image-classification model. This is not a diagnosis.")
 
+# In-app navigation avoids relying on Streamlit's page discovery in cloud deployments.
+if "show_clinical_dashboard" not in st.session_state:
+    st.session_state.show_clinical_dashboard = False
 with st.sidebar:
-    st.page_link("pages/2_Clinical_Research_Dashboard.py", label="Open Clinical Research Dashboard", icon=":material/monitoring:")
+    if st.button("Open Clinical Research Dashboard", use_container_width=True):
+        st.session_state.show_clinical_dashboard = True
+        st.rerun()
+if st.session_state.show_clinical_dashboard:
+    if st.button("← Back to Patient View"):
+        st.session_state.show_clinical_dashboard = False
+        st.rerun()
+    render_dashboard()
+    st.stop()
+
 
 CHECKPOINT = Path("artifacts/best_model.pth")
 IMG_SIZE = 224
