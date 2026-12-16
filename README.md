@@ -1,56 +1,191 @@
-# NeuroFed-XAI
+# NeuroFed-XAI 🧠
 
-**Privacy-Preserving Explainable Alzheimer's MRI Classification — research prototype**
+**Explainable Alzheimer's MRI image-classification research prototype with a patient-friendly Streamlit app and an advanced clinical research dashboard.**
 
-Experimental four-class MRI image classifier using EfficientNet-B0 + CBAM, Grad-CAM visualization, two separate Streamlit interfaces and downloadable PDF reports.
+<p align="center">
+  <a href="https://neurofedai.streamlit.app/"><strong>🚀 Launch the live Streamlit app</strong></a>
+  ·
+  <a href="https://github.com/Snehal1808/NeuroFed-AI"><strong>Source code</strong></a>
+</p>
 
-> **Research/education use only. Not a medical device.** Outputs must not be used for diagnosis, screening, triage, or treatment decisions.
+> **Important:** NeuroFed-XAI is an experimental research and educational project, not a medical device. It does not diagnose Alzheimer's disease, estimate an individual's clinical risk, or support screening, triage, or treatment decisions. Never use its outputs to make healthcare decisions.
 
-## Two web interfaces
+## Overview
 
-### 1. Patient-friendly interface (default)
-Run:
-```bash
-streamlit run app.py
-```
-Provides a patient-friendly multi-image upload workflow, per-image dataset-category output, all-class softmax scores, Grad-CAM overlay, batch CSV exports and a downloadable PDF summary for the selected image. Supported inputs are 2D PNG/JPG/BMP/TIFF images; DICOM series are not supported by this interface.
+NeuroFed-XAI explores explainable deep learning for classifying 2D brain MRI images into the four dataset categories used during training. It combines an EfficientNet-B0 image backbone with a Convolutional Block Attention Module (CBAM), and provides Grad-CAM visualizations to inspect which image regions influenced a model output.
 
-### 2. Advanced clinical research dashboard
-Available from the Streamlit app's **Clinical Research Dashboard** page in the sidebar, or run separately:
-```bash
-streamlit run clinical_dashboard.py --server.port 8502
-```
-Includes batch MRI inference, per-image inference timing, prediction distribution, per-image Grad-CAM, CSV/PDF exports, model/runtime metadata, and an evaluation-artifact viewer. Held-out metrics appear only when valid `artifacts/metrics.json` and optional `artifacts/confusion_matrix.png` are supplied. This is not a clinical decision-support system.
+The project includes two views in one Streamlit application:
 
-## PDF reports
-Both interfaces generate a PDF per inference. The report includes the source filename, interface, timestamp, predicted dataset category, all four softmax scores and limitations. It does not embed the MRI image or Grad-CAM map.
+- **Patient-friendly view:** a simpler workflow for uploading multiple MRI images, reviewing model outputs, and downloading research summaries.
+- **Advanced clinical research dashboard:** a dark, analyst-oriented workspace for batch inference, prediction distribution, Grad-CAM review, runtime information, and evaluation artifacts.
 
-## Checkpoint setup
-Both apps expect the plain PyTorch state dictionary at `artifacts/best_model.pth`. The binary checkpoint is excluded by `.gitignore`; copy your trained checkpoint into that path locally.
+The term *clinical dashboard* describes the interface style only. It is not a validated clinical decision-support system.
 
-## Install and run
-Python 3.10 or 3.11 recommended.
-```bash
-pip install -r requirements.txt
-streamlit run app.py
-```
-Use the second command above to start the clinical research dashboard. Both apps use CUDA when available and otherwise run on CPU.
+## Live application
 
-## Model details
-EfficientNet-B0 + CBAM, 224 × 224 RGB input, ImageNet normalization. Checkpoint class order:
+**[Open NeuroFed-XAI on Streamlit](https://neurofedai.streamlit.app/)**
+
+The app requires a compatible trained checkpoint to be present in its deployment environment. If the checkpoint is not bundled or configured for the deployment, inference will not be available.
+
+## Features
+
+### Patient-friendly interface
+- Upload one or multiple 2D MRI image files.
+- Process each image independently and display its predicted dataset category.
+- Review softmax scores across all four output classes.
+- Inspect a Grad-CAM overlay for a selected image.
+- Download batch score and summary CSV files.
+- Download a PDF research summary for the selected image.
+- Clear the current session's analysis results.
+
+### Advanced clinical research dashboard
+- Batch MRI inference with per-image processing time and image dimensions.
+- Summary table and predicted-class distribution chart.
+- Per-image class score review.
+- Original MRI and Grad-CAM overlay side by side.
+- CSV export of batch results and PDF export for a selected image.
+- Runtime and checkpoint metadata, including device, checkpoint size, and modification time.
+- Optional held-out evaluation artifacts, including accuracy, macro/weighted F1, per-class metrics, and a confusion matrix when the corresponding files are supplied.
+
+### Explainability
+Grad-CAM is calculated from the final EfficientNet feature block. It highlights image regions that influence the selected class score. It does **not** identify disease-specific anatomical regions, establish a biomarker, or prove that the model is reasoning correctly.
+
+## Model and preprocessing
+
+| Component | Implementation |
+|---|---|
+| Image backbone | EfficientNet-B0 |
+| Attention | CBAM (channel and spatial attention) |
+| Output head | Fully connected layer, 4 classes |
+| Input | 224 × 224 RGB |
+| Normalization | ImageNet mean and standard deviation |
+| Explanation | Grad-CAM |
+| Inference framework | PyTorch / TorchVision |
+| Interface | Streamlit |
+| Reports | ReportLab PDF |
+
+### Output categories
+
+The checkpoint expects the following class order:
+
 1. `Mild_Demented`
 2. `Moderate_Demented`
 3. `Non_Demented`
 4. `Very_Mild_Demented`
 
-Softmax scores are not calibrated clinical probabilities.
+These are dataset folder labels, not clinical diagnoses. Softmax outputs are uncalibrated model scores; they should not be interpreted as a person's probability of having Alzheimer's disease.
 
-## Training and federated scaffold
-Training pipeline, dataset loader and evaluation utility are under `src/`. The `federated/` directory contains an educational Flower simulation scaffold. A local simulation does not establish real multi-hospital collaboration, secure aggregation, differential privacy, or regulatory compliance.
+## Run locally
 
-## Limitations
-- Dataset folder labels are reproduced as supplied and are not validated clinical ground truth.
-- Image-level splits can leak subject-specific information when a patient contributes multiple images.
-- Grad-CAM illustrates model sensitivity; it does not prove clinically meaningful reasoning.
-- Patient-level independent splits and external validation are needed before generalization claims.
-- The apps and PDF are not substitutes for radiology reports or clinician interpretation.
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Snehal1808/NeuroFed-AI.git
+cd NeuroFed-AI
+```
+
+### 2. Create an environment and install dependencies
+
+Python 3.10 or 3.11 is recommended.
+
+```bash
+python -m venv .venv
+```
+
+Activate it:
+
+**Windows PowerShell**
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+**macOS / Linux**
+```bash
+source .venv/bin/activate
+```
+
+Install packages:
+
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Add the trained checkpoint
+
+Place the compatible PyTorch state-dictionary checkpoint at:
+
+```
+artifacts/best_model.pth
+```
+
+The checkpoint is intentionally excluded from Git because model weights can be large. The application cannot run inference until this file is available locally or configured as a deployment asset. The checkpoint must match the architecture and class order documented above.
+
+### 4. Launch the application
+
+```bash
+streamlit run app.py
+```
+
+Use the sidebar button **Open Advanced Research Dashboard** to switch between the patient-friendly interface and the advanced research dashboard. Both interfaces are part of the same Streamlit app.
+
+## Optional evaluation artifacts
+
+The advanced dashboard can display held-out evaluation results when these files are available:
+
+- `artifacts/metrics.json`
+- `artifacts/confusion_matrix.png` (optional)
+
+Generate evaluation artifacts using the repository's evaluation script and a held-out test dataset:
+
+```bash
+python -m src.evaluate --data-dir data/alzheimer_mri --checkpoint artifacts/best_model.pth
+```
+
+Check the script's available arguments and dataset layout before running it. Metrics should only be reported with the test split methodology and class-wise results; accuracy alone can conceal poor performance on minority classes.
+
+## Repository layout
+
+```
+NeuroFed-AI/
+├── app.py                         # Patient-friendly Streamlit app + navigation
+├── clinical_dashboard.py          # Standalone research dashboard entry point
+├── src/
+│   ├── cbam_inference.py           # EfficientNet-B0 + CBAM model and loader
+│   ├── clinical_dashboard_ui.py    # Advanced dashboard interface
+│   ├── explain.py                   # Explainability utilities
+│   ├── report.py                    # PDF research report generation
+│   ├── models.py                    # Model definitions
+│   ├── train.py                     # Training pipeline
+│   └── evaluate.py                  # Evaluation utilities
+├── federated/                      # Educational Flower federated-learning scaffold
+├── artifacts/                      # Local checkpoint and optional evaluation outputs
+├── requirements.txt
+└── README.md
+```
+
+Some paths may contain additional utilities; this overview lists the main application and model components.
+
+## Research limitations
+
+- **Dataset labels:** The four output categories are inherited from the dataset's folder structure and are not independently verified clinical diagnoses.
+- **Patient-level leakage:** Image-level splitting can place images from the same person in different splits. Patient-level independent splitting is needed to reduce this risk.
+- **Class imbalance:** Minority categories can be underrepresented and may have substantially weaker performance than overall accuracy suggests.
+- **External validation:** Results on one dataset do not establish generalization to other scanners, hospitals, populations, or acquisition protocols.
+- **Explainability limits:** Grad-CAM is an attribution visualization, not proof of causal or clinically meaningful reasoning.
+- **Confidence limits:** Softmax scores are not calibrated clinical probabilities.
+- **Federated learning scope:** The `federated/` directory is an educational Flower simulation scaffold. It does not demonstrate a deployed multi-hospital federation, secure aggregation, differential privacy, or regulatory compliance.
+- **Input scope:** The current interfaces accept 2D PNG, JPG/JPEG, BMP, and TIFF images. They do not provide a DICOM-series or full 3D MRI workflow.
+
+## Responsible use
+
+Use only de-identified images that you are authorized to process. Avoid uploading identifiable patient information to a public demo. For real medical concerns, consult a qualified radiologist or neurologist and rely on the official clinical assessment—not this prototype.
+
+## Acknowledgements
+
+Built as an educational exploration of deep learning, attention mechanisms, explainable AI, and federated-learning concepts for medical imaging.
+
+---
+
+**Project:** NeuroFed-XAI  
+**Live demo:** https://neurofedai.streamlit.app/  
+**Repository:** https://github.com/Snehal1808/NeuroFed-AI
