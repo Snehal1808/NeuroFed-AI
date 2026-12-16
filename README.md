@@ -13,7 +13,7 @@ Run:
 ```bash
 streamlit run app.py
 ```
-Provides simple-language context, MRI upload, predicted dataset category, all-class model scores, Grad-CAM overlay and a downloadable PDF summary.
+Provides a patient-friendly multi-image upload workflow, per-image dataset-category output, all-class softmax scores, Grad-CAM overlay, batch CSV exports and a downloadable PDF summary for the selected image. Supported inputs are 2D PNG/JPG/BMP/TIFF images; DICOM series are not supported by this interface.
 
 ### 2. Advanced clinical research dashboard
 Available from the Streamlit app's **Clinical Research Dashboard** page in the sidebar, or run separately:
