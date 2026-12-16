@@ -15,12 +15,12 @@ streamlit run app.py
 ```
 Provides simple-language context, MRI upload, predicted dataset category, all-class model scores, Grad-CAM overlay and a downloadable PDF summary.
 
-### 2. Dark clinical research dashboard
-Run in another terminal:
+### 2. Advanced clinical research dashboard
+Available from the Streamlit app's **Clinical Research Dashboard** page in the sidebar, or run separately:
 ```bash
 streamlit run clinical_dashboard.py --server.port 8502
 ```
-Provides a dark research dashboard with runtime/model metadata, prediction metrics, class-score chart/table, Grad-CAM overlay and downloadable PDF research report. This is not a clinical decision-support system.
+Includes batch MRI inference, per-image inference timing, prediction distribution, per-image Grad-CAM, CSV/PDF exports, model/runtime metadata, and an evaluation-artifact viewer. Held-out metrics appear only when valid `artifacts/metrics.json` and optional `artifacts/confusion_matrix.png` are supplied. This is not a clinical decision-support system.
 
 ## PDF reports
 Both interfaces generate a PDF per inference. The report includes the source filename, interface, timestamp, predicted dataset category, all four softmax scores and limitations. It does not embed the MRI image or Grad-CAM map.
