@@ -19,6 +19,9 @@ st.set_page_config(page_title="NeuroFed-XAI | Patient", page_icon="🧠", layout
 st.title("🧠 Brain MRI – AI Research Summary")
 st.caption("Patient-friendly view of an experimental image-classification model. This is not a diagnosis.")
 
+with st.sidebar:
+    st.page_link("pages/2_Clinical_Research_Dashboard.py", label="Open Clinical Research Dashboard", icon=":material/monitoring:")
+
 CHECKPOINT = Path("artifacts/best_model.pth")
 IMG_SIZE = 224
 MEAN = [0.485, 0.456, 0.406]
