@@ -33,19 +33,25 @@ The app requires a compatible trained checkpoint to be present in its deployment
 - Upload one or multiple 2D MRI image files.
 - Process each image independently and display its predicted dataset category.
 - Review softmax scores across all four output classes.
-- Inspect a Grad-CAM overlay for a selected image.
+- Compare up to four images from the current batch side by side.
+- Review a current-session prediction history, filter it, and export it as CSV.
+- Choose the Grad-CAM target class and adjust overlay strength.
 - Download batch score and summary CSV files.
 - Download a PDF research summary for the selected image.
 - Clear the current session's analysis results.
+- Session history is temporary and is not stored in a database; it resets when the Streamlit session ends.
 
 ### Advanced clinical research dashboard
 - Batch MRI inference with per-image processing time and image dimensions.
 - Summary table and predicted-class distribution chart.
 - Per-image class score review.
-- Original MRI and Grad-CAM overlay side by side.
+- Original MRI and Grad-CAM overlay side by side, with selectable explanation target and overlay strength.
+- Compare up to four images and inspect their class-score distributions.
+- Current-session prediction history with filtering and CSV export.
 - CSV export of batch results and PDF export for a selected image.
 - Runtime and checkpoint metadata, including device, checkpoint size, and modification time.
 - Optional held-out evaluation artifacts, including accuracy, macro/weighted F1, per-class metrics, and a confusion matrix when the corresponding files are supplied.
+- Federated-learning experiment monitor that reads supplied CSV/JSON artifacts and plots metrics by aggregation round; it displays an explicit empty state when no experiment artifacts are available.
 
 ### Explainability
 Grad-CAM is calculated from the final EfficientNet feature block. It highlights image regions that influence the selected class score. It does **not** identify disease-specific anatomical regions, establish a biomarker, or prove that the model is reasoning correctly.
