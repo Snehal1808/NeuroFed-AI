@@ -191,7 +191,7 @@ def render_dashboard():
             names=[x["filename"] for x in results]
             active=st.selectbox("Active image",names,key="research_active_image")
             selected=next(x for x in results if x["filename"]==active)
-            target=st.selectbox("Grad-CAM target class",list(range(len(CLASS_NAMES))),format_func=lambda i:CLASS_NAMES[i].replace("_"," "),index=selected["class_index"],help="Selects the class score to explain; it does not change the prediction.")
+            target=st.selectbox("Grad-CAM target class",list(range(len(CLASS_NAMES))),format_func=lambda i:CLASS_NAMES[i].replace("_"," "),index=selected["class_index"],key="research_gradcam_class",help="Selects the class score to explain; it does not change the prediction.")
             alpha=st.slider("Attribution overlay strength",0.10,0.80,0.42,0.02)
             a,b=st.columns(2,gap="small")
             a.image(selected["image"],caption="SOURCE MRI IMAGE",use_container_width=True)
@@ -226,7 +226,8 @@ def render_dashboard():
                 st.progress(value)
             st.divider()
             st.markdown("**Attribution notes**")
-            st.caption(f"Explained output: {CLASS_NAMES[selected['class_index']].replace('_',' ')}")
+            target_idx=st.session_state.get("research_gradcam_class",selected["class_index"])
+            st.caption(f"Explained output: {CLASS_NAMES[target_idx].replace('_',' ')}")
             st.caption("Grad-CAM is a model attribution method, not a clinical explanation.")
             st.divider()
             st.markdown("**Research workflow**")
