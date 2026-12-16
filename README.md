@@ -1,6 +1,6 @@
 # NeuroFed-XAI 🧠
 
-**Explainable Alzheimer's MRI image-classification research prototype with a patient-friendly Streamlit app and an advanced clinical research dashboard.**
+**NeuroFed-XAI is an explainable deep-learning research prototype for 2D brain MRI image classification. It combines EfficientNet-B0, CBAM attention, Grad-CAM visualizations, PDF/CSV research exports, and two in-app experiences: a patient-friendly view and an advanced research dashboard.**
 
 <p align="center">
   <a href="https://neurofedai.streamlit.app/"><strong>🚀 Launch the live Streamlit app</strong></a>
@@ -14,12 +14,18 @@
 
 NeuroFed-XAI explores explainable deep learning for classifying 2D brain MRI images into the four dataset categories used during training. It combines an EfficientNet-B0 image backbone with a Convolutional Block Attention Module (CBAM), and provides Grad-CAM visualizations to inspect which image regions influenced a model output.
 
-The project includes two views in one Streamlit application:
+The project includes two views inside a single Streamlit application, with one clear navigation flow:
 
 - **Patient-friendly view:** a simpler workflow for uploading multiple MRI images, reviewing model outputs, and downloading research summaries.
-- **Advanced clinical research dashboard:** a dark, analyst-oriented workspace for batch inference, prediction distribution, Grad-CAM review, runtime information, and evaluation artifacts.
+- **Advanced research dashboard:** a dark, analyst-oriented workspace for batch inference, prediction distribution, Grad-CAM review, runtime information, and optional evaluation/federated-learning artifacts.
+
+The sidebar contains only one dashboard navigation button: **Open Advanced Research Dashboard**. Once inside the dashboard, use **Back to Patient-Friendly View** to return. The dashboard is rendered inside the main app rather than exposed as a second Streamlit multipage entry, avoiding duplicate dashboard navigation buttons.
 
 The term *clinical dashboard* describes the interface style only. It is not a validated clinical decision-support system.
+
+## About
+
+NeuroFed-XAI is an academic project exploring attention-based deep learning and explainable AI for brain MRI image classification. It is designed to demonstrate an end-to-end research workflow—from image upload and model inference to Grad-CAM inspection and exportable experiment summaries—through a patient-friendly interface and an advanced research workspace. It is not intended for diagnosis, screening, prognosis, or treatment guidance.
 
 ## Live application
 
@@ -133,7 +139,7 @@ The checkpoint is intentionally excluded from Git because model weights can be l
 streamlit run app.py
 ```
 
-Use the sidebar button **Open Advanced Research Dashboard** to switch between the patient-friendly interface and the advanced research dashboard. Both interfaces are part of the same Streamlit app.
+Use the single sidebar button **Open Advanced Research Dashboard** to enter the advanced workspace. Inside it, select **Back to Patient-Friendly View** to return. There is no separate Clinical Research Dashboard item in Streamlit's automatic page navigation.
 
 ## Optional evaluation artifacts
 
@@ -155,7 +161,7 @@ Check the script's available arguments and dataset layout before running it. Met
 ```
 NeuroFed-AI/
 ├── app.py                         # Patient-friendly Streamlit app + navigation
-├── clinical_dashboard.py          # Standalone research dashboard entry point
+├── clinical_dashboard.py          # Optional standalone research dashboard entry point
 ├── src/
 │   ├── cbam_inference.py           # EfficientNet-B0 + CBAM model and loader
 │   ├── clinical_dashboard_ui.py    # Advanced dashboard interface
